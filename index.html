@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Hap në Browser</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: #0a0a0a;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 400px;
+            width: 100%;
+            background: #1a1a1a;
+            border-radius: 24px;
+            padding: 40px 24px;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+            border: 1px solid #2a2a2a;
+        }
+
+        .restricted-badge {
+            display: inline-block;
+            background: #ff3b30;
+            color: white;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            margin-bottom: 24px;
+        }
+
+        h1 {
+            color: white;
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .detected-box {
+            background: #2a2a2a;
+            border-radius: 16px;
+            padding: 16px;
+            margin: 24px 0;
+            border-left: 4px solid #ff3b30;
+        }
+
+        .detected-box p {
+            color: #ff9f8a;
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        h2 {
+            color: white;
+            font-size: 22px;
+            font-weight: 600;
+            margin: 24px 0 16px 0;
+        }
+
+        .steps {
+            text-align: left;
+            background: #0f0f0f;
+            border-radius: 20px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .step {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 20px;
+            color: #ddd;
+            font-size: 16px;
+        }
+
+        .step-number {
+            width: 32px;
+            height: 32px;
+            background: #2a2a2a;
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+        }
+
+        .step-icon {
+            font-size: 22px;
+        }
+
+        .menu-icon-demo {
+            background: #2a2a2a;
+            padding: 6px 12px;
+            border-radius: 30px;
+            font-weight: 600;
+            font-family: monospace;
+            letter-spacing: 1px;
+        }
+
+        .open-btn {
+            background: #2c6e2c;
+            color: white;
+            border: none;
+            padding: 14px 24px;
+            border-radius: 44px;
+            font-size: 17px;
+            font-weight: 600;
+            width: 100%;
+            margin: 16px 0;
+            cursor: pointer;
+        }
+
+        .copy-link {
+            color: #666;
+            font-size: 14px;
+            text-decoration: none;
+            display: inline-block;
+            margin-top: 16px;
+        }
+
+        .footer-note {
+            font-size: 12px;
+            color: #555;
+            margin-top: 24px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2ecc71;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 40px;
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="mainContainer">
+    <div class="restricted-badge">⚠️ Restricted</div>
+    <h1>Tap <span class="menu-icon-demo">•••</span> here</h1>
+    
+    <div class="detected-box">
+        <p>📱 Detected: <span id="detectedPlatform">Snapchat Browser</span></p>
+    </div>
+
+    <h2>Unlock full access:</h2>
+    <p style="color:#aaa; margin-bottom:16px;">Snapchat restricts content — follow steps below:</p>
+    
+    <div class="steps">
+        <div class="step">
+            <div class="step-number">1</div>
+            <div>Tap the <strong class="menu-icon-demo">•••</strong> icon in the top right corner</div>
+        </div>
+        <div class="step">
+            <div class="step-number">2</div>
+            <div>Select <strong>'Open in Browser'</strong> from the menu</div>
+        </div>
+        <div class="step">
+            <div class="step-number">3</div>
+            <div>Get the full experience instantly</div>
+        </div>
+    </div>
+
+    <button class="open-btn" id="openBrowserBtn">🌐 Open in browser</button>
+    
+    <a href="#" id="copyLinkBtn" class="copy-link">📋 Can't find it? Copy link instead</a>
+    <div class="footer-note">• Browser history • Browser settings</div>
+</div>
+
+<div id="toast" class="toast">✅ Link copied! Open in Safari/Chrome</div>
+
+<script>
+    // 🔗 ZËVENDËSO KËTU LINKUN TËND TË DYTË (YouTube, etj.)
+    const TARGET_LINK = "alissmodel.site"; // <-- NDRYSHOJE KËTË!
+    
+    // ============================================
+    // ZBULO browser-in / WebView (Snapchat, FB, IG)
+    // ============================================
+    function detectRestrictedBrowser() {
+        const ua = navigator.userAgent.toLowerCase();
+        
+        // Lista e WebView-ve që duhet të bllokojmë
+        const isSnapchat = ua.includes('snapchat') || ua.includes('phantom');
+        const isFacebook = ua.includes('fbav') || ua.includes('fban') || ua.includes('messenger');
+        const isInstagram = ua.includes('instagram');
+        
+        // Gjithashtu kontrollojmë nëse është WebView i përgjithshëm (pa emër browser-i normal)
+        const isWebView = !!(ua.includes('wv') || (ua.includes('android') && !ua.includes('chrome')) || (ua.includes('iphone') && !ua.includes('safari')));
+        
+        // Nëse është Snapchat, Facebook, Instagram OSE WebView i dyshimtë
+        if (isSnapchat || isFacebook || isInstagram || isWebView) {
+            let platform = "Snapchat";
+            if (isFacebook) platform = "Facebook";
+            if (isInstagram) platform = "Instagram";
+            if (isWebView && !isSnapchat && !isFacebook && !isInstagram) platform = "In-App Browser";
+            
+            document.getElementById('detectedPlatform').innerText = platform + " Browser";
+            return true; // Është brenda aplikacionit, duhet treguar udhëzimin
+        }
+        
+        return false; // Në browser normal
+    }
+    
+    // Nëse është browser normal → RIDREJTO TE LINKU I DYTË
+    function redirectToTarget() {
+        window.location.href = TARGET_LINK;
+    }
+    
+    // Funksioni për të kopjuar linkun
+    function copyLinkToClipboard() {
+        navigator.clipboard.writeText(TARGET_LINK).then(() => {
+            const toast = document.getElementById('toast');
+            toast.style.opacity = '1';
+            setTimeout(() => {
+                toast.style.opacity = '0';
+            }, 2000);
+        }).catch(err => {
+            alert("Copy manually: " + TARGET_LINK);
+        });
+    }
+    
+    // ============================================
+    // LOGJIKA KRYESORE
+    // ============================================
+    (function main() {
+        const isRestricted = detectRestrictedBrowser();
+        
+        if (!isRestricted) {
+            // Nëse është browser normal (Safari/Chrome/etc.) → RIDREJTO direkt
+            redirectToTarget();
+        } else {
+            // Nëse është Snapchat/FB/IG/WebView → Shfaq udhëzimin
+            // Dhe butoni "Open in browser" u jep udhëzimin për ta hapur manualisht
+            // Por NE DËSHIROJMË që kur hapet në browser të ridrejtojë.
+            // Kjo faqe tani do të ruajë në sessionStorage se nga erdhi.
+            // Në fakt, faqja do të ngarkohet përsëri në browser normal dhe do të ridrejtojë.
+            
+            const openBtn = document.getElementById('openBrowserBtn');
+            const copyBtn = document.getElementById('copyLinkBtn');
+            
+            // Butoni për të ndihmuar përdoruesin ta hapë manualisht
+            openBtn.addEventListener('click', () => {
+                // Kjo thjesht tregon një mesazh që duhet të ndjekë udhëzimin
+                // sepse butoni brenda WebView nuk mund të hapë browser jashtë.
+                alert("Follow the steps: Tap ••• then Open in Browser");
+            });
+            
+            copyBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                copyLinkToClipboard();
+            });
+            
+            // Gjithashtu shtojmë një "detection" pasi të ngarkohet faqja në browser normal
+            // Nëse dikush e kopjon linkun dhe e ngjit në browser, do të ridrejtohet automatikisht.
+        }
+    })();
+    
+    // SIGURI shtesë: Nëse faqja rifreskohet dhe tani është në browser normal
+    // (p.sh. pasi e hapën me "Open in Browser"), ridrejto.
+    window.addEventListener('pageshow', function() {
+        if (!detectRestrictedBrowser()) {
+            redirectToTarget();
+        }
+    });
+</script>
+
+</body>
+</html>
